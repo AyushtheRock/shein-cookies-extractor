@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHEIN Cookie Extractor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --card: #13131a;
+    --border: #2a2a3a;
+    --accent: #ff3c6e;
+    --accent2: #ff8c42;
+    --green: #00e5a0;
+    --text: #f0f0f5;
+    --muted: #8888aa;
+    --gradient: linear-gradient(135deg, #ff3c6e, #ff8c42);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-blobs {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.12;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .blob1 { width: 400px; height: 400px; background: #ff3c6e; top: -100px; left: -100px; }
+  .blob2 { width: 300px; height: 300px; background: #ff8c42; bottom: -50px; right: -50px; animation-delay: 4s; }
+  .blob3 { width: 250px; height: 250px; background: #7c3aed; top: 50%; left: 50%; animation-delay: 2s; }
+
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(30px,20px) scale(1.1); }
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    padding: 32px 0 28px;
+    animation: slideDown 0.6s ease both;
+  }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,60,110,0.12);
+    border: 1px solid rgba(255,60,110,0.3);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 7vw, 36px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+  .subtitle { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .subtitle strong { color: var(--text); }
+
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-20px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── Steps ── */
+  .steps-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    padding-left: 4px;
+    animation: fadeIn 0.5s 0.2s ease both;
+  }
+
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    transition: border-color 0.3s, transform 0.2s;
+    animation: fadeIn 0.5s ease both;
+  }
+  .step-card:hover { border-color: rgba(255,60,110,0.4); transform: translateX(3px); }
+  .step-card:nth-child(1) { animation-delay: 0.15s; }
+  .step-card:nth-child(2) { animation-delay: 0.25s; }
+  .step-card:nth-child(3) { animation-delay: 0.35s; }
+  .step-card:nth-child(4) { animation-delay: 0.45s; }
+
+  .step-num {
+    min-width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--gradient);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 14px;
+    color: white; flex-shrink: 0; margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .step-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .step-desc a { color: var(--accent2); text-decoration: none; font-weight: 500; }
+  .step-desc code {
+    background: rgba(255,255,255,0.07);
+    border-radius: 5px; padding: 1px 6px;
+    font-size: 12px; font-family: monospace; color: var(--green);
+  }
+
+  /* ── Divider ── */
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 24px 0 20px;
+    animation: fadeIn 0.5s 0.5s ease both;
+  }
+  .divider::before, .divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .divider span { font-size:12px; color:var(--muted); font-weight:500; white-space:nowrap; }
+
+  /* ── Action Box ── */
+  .action-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 20px;
+    animation: fadeIn 0.5s 0.55s ease both;
+  }
+  .action-box-title { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin-bottom:6px; }
+  .action-box-sub { font-size:13px; color:var(--muted); margin-bottom:20px; line-height:1.5; }
+
+  /* Status */
+  .status-row {
+    display:flex; align-items:center; gap:10px;
+    padding:12px 16px;
+    background:rgba(255,255,255,0.03);
+    border-radius:12px; margin-bottom:16px;
+    font-size:13px; color:var(--muted);
+    transition:all 0.4s;
+    border: 1px solid transparent;
+  }
+  .status-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0; transition:background 0.4s; }
+  .status-row.checking .status-dot { background:var(--accent2); animation:pulse 1s infinite; }
+  .status-row.success  .status-dot { background:var(--green); }
+  .status-row.error    .status-dot { background:var(--accent); }
+  .status-row.success  { color:var(--green); background:rgba(0,229,160,0.05); border-color:rgba(0,229,160,0.15); }
+  .status-row.error    { color:var(--accent); background:rgba(255,60,110,0.05); border-color:rgba(255,60,110,0.15); }
+
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:0.4; transform:scale(1.5); }
+  }
+
+  /* Extract Button */
+  .btn-extract {
+    width:100%; padding:16px;
+    background: var(--gradient);
+    border:none; border-radius:14px;
+    color:white;
+    font-family:'Syne',sans-serif; font-size:16px; font-weight:700;
+    cursor:pointer; position:relative; overflow:hidden;
+    transition:transform 0.2s, box-shadow 0.2s;
+    box-shadow:0 4px 24px rgba(255,60,110,0.3);
+    letter-spacing:0.02em;
+  }
+  .btn-extract:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(255,60,110,0.45); }
+  .btn-extract:active { transform:translateY(0); }
+  .btn-extract:disabled { opacity:0.6; cursor:not-allowed; transform:none !important; }
+  .btn-extract.done {
+    background: linear-gradient(135deg,#00c478,#00e5a0) !important;
+    box-shadow:0 4px 24px rgba(0,229,160,0.3);
+  }
+
+  /* Success panel */
+  .success-panel {
+    display:none;
+    margin-top:20px;
+    padding:18px;
+    background:rgba(0,229,160,0.05);
+    border:1px solid rgba(0,229,160,0.2);
+    border-radius:16px;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .success-panel.visible { display:block; }
+
+  @keyframes popIn {
+    from { opacity:0; transform:scale(0.9); }
+    to   { opacity:1; transform:scale(1); }
+  }
+
+  .success-icon {
+    font-size: 40px;
+    text-align: center;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .success-title {
+    font-family:'Syne',sans-serif;
+    font-size:17px; font-weight:700;
+    color:var(--green);
+    text-align:center;
+    margin-bottom:4px;
+  }
+  .success-sub {
+    font-size:13px; color:var(--muted);
+    text-align:center; margin-bottom:16px;
+    line-height:1.5;
+  }
+
+  /* Next steps inside success panel */
+  .next-step {
+    display:flex; align-items:center; gap:12px;
+    padding:11px 14px;
+    background:rgba(255,255,255,0.04);
+    border-radius:10px;
+    margin-bottom:8px;
+    font-size:13px;
+    color: var(--text);
+  }
+  .next-step .ns-num {
+    min-width:24px; height:24px;
+    background:var(--gradient);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700; color:white; flex-shrink:0;
+  }
+
+  .btn-redownload {
+    width:100%;
+    padding:13px;
+    margin-top:12px;
+    border-radius:12px;
+    border:1px solid rgba(0,229,160,0.3);
+    background:rgba(0,229,160,0.08);
+    color:var(--green);
+    font-family:'DM Sans',sans-serif;
+    font-size:14px; font-weight:600;
+    cursor:pointer;
+    transition:all 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .btn-redownload:hover { background:rgba(0,229,160,0.15); }
+
+  /* Error panel */
+  .error-panel {
+    display:none;
+    margin-top:16px;
+    padding:16px;
+    background:rgba(255,60,110,0.05);
+    border:1px solid rgba(255,60,110,0.2);
+    border-radius:14px;
+  }
+  .error-panel.visible { display:block; }
+  .error-panel p { font-size:13px; color:var(--accent); line-height:1.6; }
+  .error-panel strong { color:var(--text); }
+
+  /* Warning */
+  .warning-note {
+    display:flex; gap:10px; align-items:flex-start;
+    background:rgba(255,140,66,0.07);
+    border:1px solid rgba(255,140,66,0.2);
+    border-radius:12px; padding:14px;
+    margin-top:16px;
+    font-size:12px; color:var(--accent2); line-height:1.5;
+    animation:fadeIn 0.5s 0.65s ease both;
+  }
+  .warning-note .icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+
+  .footer {
+    text-align:center; margin-top:36px;
+    font-size:12px; color:#444460;
+    animation:fadeIn 0.5s 0.7s ease both;
+  }
+  .footer span { color:var(--accent); }
+
+  @keyframes fadeIn {
+    from { opacity:0; transform:translateY(12px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blobs">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+
+<div class="wrapper">
+
+  <div class="header">
+    <div class="logo-badge">🍪 SHEIN Cookie Extractor</div>
+    <h1>Get Your Cookies<br>in One Tap</h1>
+    <p class="subtitle">Follow the steps, tap the button.<br><strong>No extensions. No confusion.</strong></p>
+  </div>
+
+  <div class="steps-label">📋 Do these steps first</div>
+
+  <div class="step-card">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <div class="step-title">Open SHEIN & Login</div>
+      <div class="step-desc">
+        Tap here → <a href="https://www.sheinindia.in" target="_blank">sheinindia.in</a> and <strong>login to your account</strong>.<br>
+        Come back to this page after logging in.
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <div class="step-title">Add Any SHEINverse Item to Cart</div>
+      <div class="step-desc">
+        On SHEIN, search <code>SHEINverse</code>, open any product and tap <strong>Add to Cart</strong>. This activates your voucher session.
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">3</div>
+    <div class="step-content">
+      <div class="step-title">Come Back to This Page</div>
+      <div class="step-desc">
+        Return here using the <strong>same browser</strong>. Do <strong>not</strong> use private/incognito mode — cookies won't work there.
+      </div>
+    </div>
+  </div>
+
+  <div class="step-card">
+    <div class="step-num">4</div>
+    <div class="step-content">
+      <div class="step-title">Tap the Button Below</div>
+      <div class="step-desc">
+        Hit <code>Extract & Download</code>. A <strong>cookies.txt</strong> file will download automatically. Send that file to the bot.
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span>When ready, tap below</span></div>
+
+  <div class="action-box">
+    <div class="action-box-title">🔑 Auto-Extract Cookies</div>
+    <div class="action-box-sub">Reads your SHEIN session from this browser and downloads a <strong>cookies.txt</strong> file instantly.</div>
+
+    <div class="status-row" id="statusRow">
+      <div class="status-dot"></div>
+      <span id="statusText">Waiting — tap the button when ready</span>
+    </div>
+
+    <button class="btn-extract" id="extractBtn" onclick="extractCookies()">
+      🍪 Extract &amp; Download cookies.txt
+    </button>
+
+    <!-- Success panel -->
+    <div class="success-panel" id="successPanel">
+      <span class="success-icon">🎉</span>
+      <div class="success-title">cookies.txt Downloaded!</div>
+      <div class="success-sub">Your file is in your Downloads folder.<br>Now send it to the Telegram bot:</div>
+
+      <div class="next-step">
+        <div class="ns-num">1</div>
+        <span>Open your <strong>Telegram bot</strong></span>
+      </div>
+      <div class="next-step">
+        <div class="ns-num">2</div>
+        <span>Tap the <strong>📎 attachment</strong> icon</span>
+      </div>
+      <div class="next-step">
+        <div class="ns-num">3</div>
+        <span>Choose <strong>File</strong> → select <strong>cookies.txt</strong> from Downloads</span>
+      </div>
+      <div class="next-step">
+        <div class="ns-num">4</div>
+        <span>Send it! ✅ You're done.</span>
+      </div>
+
+      <button class="btn-redownload" onclick="triggerDownload()">
+        ↙️ Download Again (if file is missing)
+      </button>
+    </div>
+
+    <!-- Error panel -->
+    <div class="error-panel" id="errorPanel">
+      <p>
+        ⚠️ <strong>No SHEIN cookies found.</strong><br><br>
+        Make sure you:<br>
+        • Logged in at <a href="https://www.sheinindia.in" target="_blank" style="color:var(--accent2)">sheinindia.in</a><br>
+        • Added a SHEINverse item to cart<br>
+        • Are using the <strong>same browser</strong> (not private mode)<br>
+        • Did NOT clear your browser cookies<br><br>
+        After fixing, tap the button again.
+      </p>
+    </div>
+  </div>
+
+  <div class="warning-note">
+    <div class="icon">⚠️</div>
+    <div>
+      Your cookies are a <strong>session key</strong> to your SHEIN account.
+      Only send the file to this bot. Never share it with anyone else.
+      Cookies expire when you logout from SHEIN.
+    </div>
+  </div>
+
+  <div class="footer">
+    SHEIN Voucher Bot &nbsp;·&nbsp; Credits: <span>Ayush The Rockerstar</span>
+  </div>
+
+</div>
+
+<script>
+  let cookieFileContent = "";
+
+  function setStatus(type, text) {
+    const row = document.getElementById("statusRow");
+    const txt = document.getElementById("statusText");
+    row.className = "status-row " + type;
+    txt.textContent = text;
+  }
+
+  function buildCookieTxt(rawCookies) {
+    const lines = [
+      "# Netscape HTTP Cookie File",
+      "# Exported by SHEIN Cookie Extractor",
+      "# https://curl.se/docs/http-cookies.html",
+      ""
+    ];
+    const expiry = Math.floor(Date.now() / 1000) + 86400 * 30; // 30 days
+    const pairs  = rawCookies.split(";").map(c => c.trim()).filter(Boolean);
+
+    pairs.forEach(pair => {
+      const eqIdx = pair.indexOf("=");
+      if (eqIdx < 0) return;
+      const name  = pair.substring(0, eqIdx).trim();
+      const value = pair.substring(eqIdx + 1).trim();
+      if (!name) return;
+      // Netscape format: domain  allSubdomains  path  secure  expiry  name  value
+      lines.push(`.sheinindia.in\tTRUE\t/\tFALSE\t${expiry}\t${name}\t${value}`);
+    });
+
+    return lines.join("\n");
+  }
+
+  function triggerDownload() {
+    if (!cookieFileContent) return;
+    const blob = new Blob([cookieFileContent], { type: "text/plain" });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href     = url;
+    a.download = "cookies.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function extractCookies() {
+    const btn = document.getElementById("extractBtn");
+    btn.disabled = true;
+
+    // Hide panels
+    document.getElementById("successPanel").classList.remove("visible");
+    document.getElementById("errorPanel").classList.remove("visible");
+
+    setStatus("checking", "Reading your SHEIN session...");
+
+    setTimeout(() => {
+      const raw = document.cookie;
+
+      // Heuristic: SHEIN cookies are usually many or contain known keys
+      const hasContent = raw && raw.trim().length > 20;
+
+      if (!hasContent) {
+        setStatus("error", "❌ No cookies found — see instructions below");
+        btn.disabled = false;
+        document.getElementById("errorPanel").classList.add("visible");
+        return;
+      }
+
+      // Build the file
+      cookieFileContent = buildCookieTxt(raw);
+
+      // Count cookies
+      const count = raw.split(";").filter(c => c.trim()).length;
+
+      // Auto-download immediately
+      triggerDownload();
+
+      // Update UI
+      setStatus("success", `✅ ${count} cookies extracted & file downloaded!`);
+      btn.classList.add("done");
+      btn.textContent = "✅ Downloaded! Send the file to bot";
+      document.getElementById("successPanel").classList.add("visible");
+
+    }, 600);
+  }
+</script>
+</body>
+</html>
